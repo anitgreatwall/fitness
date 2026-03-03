@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>身心焕活全自动训练助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'PingFang SC', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+        .active-ring { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex flex-col items-center p-4">
+
+    <!-- 背景音乐 -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="app" class="max-w-md w-full mt-6 bg-white rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden">
+        
+        <!-- 头部状态 -->
+        <div class="flex justify-between items-start mb-6">
+            <div>
+                <h1 id="todayTitle" class="text-2xl font-black text-gray-800 tracking-tight">加载中...</h1>
+                <p id="todayDate" class="text-xs font-bold text-emerald-500 uppercase tracking-widest mt-1"></p>
+            </div>
+            <div id="musicStatus" class="flex flex-col items-center">
+                <div class="w-2 h-2 rounded-full bg-gray-300 mb-1" id="musicDot"></div>
+                <i class="fas fa-volume-up text-gray-400 text-sm"></i>
+            </div>
+        </div>
+
+        <!-- 欢迎/休息日视图 -->
+        <div id="welcomeView" class="py-10 text-center">
+            <div class="text-7xl mb-6">🌱</div>
+            <h2 class="text-xl font-bold text-gray-800 mb-4">准备好焕发活力了吗？</h2>
+            <div class="bg-emerald-50 rounded-2xl p-4 mb-10 text-left">
+                <p id="todaySummary" class="text-emerald-800 text-sm leading-relaxed"></p>
+            </div>
+            <button id="startTrainBtn" class="w-full py-5 bg-emerald-500 text-white rounded-2xl font-black text-lg shadow-xl shadow-emerald-200 active:scale-95 transition-transform">
+                开始自动训练计划
+            </button>
+            <p class="text-[10px] text-gray-400 mt-4 italic">* 点击开始后，音乐将自动播放并进入全自动流程</p>
+        </div>
+
+        <!-- 训练视图 -->
+        <div id="trainingView" class="hidden">
+            <!-- 进度条 -->
+            <div class="mb-8">
+                <div class="flex justify-between items-end mb-2">
+                    <span id="phaseName" class="text-[10px] font-black bg-gray-900 text-white px-2 py-0.5 rounded">PHASE</span>
+                    <span id="progressText" class="text-[10px] font-bold text-gray-400">0 / 0</span>
+                </div>
+                <div class="w-full bg-gray-100 h-1.5 rounded-full">
+                    <div id="progressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-1000 w-0"></div>
+                </div>
+            </div>
+
+            <!-- 核心展示区 -->
+            <div class="text-center">
+                <div id="exerciseIcon" class="text-8xl mb-4 h-24 flex items-center justify-center active-ring">🏃‍♂️</div>
+                <h2 id="exerciseName" class="text-3xl font-black text-gray-800 mb-2">---</h2>
+                
+                <div class="min-h-[80px] flex items-center justify-center px-4 mb-6">
+                    <p id="exerciseInstruction" class="text-gray-500 text-sm italic"></p>
+                </div>
+
+                <!-- 倒计时环形/数字 -->
+                <div class="relative flex items-center justify-center mb-10">
+                    <div class="text-6xl font-black font-mono text-gray-800" id="timer">00</div>
+                    <div class="absolute -bottom-6 text-[10px] font-bold text-emerald-600 tracking-tighter" id="timerLabel">秒后自动切换</div>
+                </div>
+
+                <!-- 控制台 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <button id="pauseBtn" class="py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold text-sm hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-pause mr-2"></i>暂停
+                    </button>
+                    <button id="skipBtn" class="py-4 bg-gray-900 text-white rounded-2xl font-bold text-sm hover:bg-black transition-colors">
+                        跳过<i class="fas fa-forward ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 完成视图 -->
+        <div id="finishView" class="hidden text-center py-10">
+            <div class="text-7xl mb-6">🏆</div>
+            <h2 class="text-2xl font-black text-gray-800 mb-2">训练已达标！</h2>
+            <p class="text-gray-500 text-sm mb-10">你完成了今日的身心焕活计划。</p>
+            <button onclick="location.reload()" class="w-full py-5 bg-emerald-500 text-white rounded-2xl font-black shadow-lg">再来一次</button>
+        </div>
+
+        <!-- 3秒过渡遮罩 -->
+        <div id="transitionOverlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-md z-50 flex items-center justify-center">
+            <div class="text-center">
+                <div class="text-[10px] font-black tracking-[0.3em] text-gray-400 mb-4 uppercase">Next Up</div>
+                <div id="nextExerciseName" class="text-xl font-black text-gray-800 mb-6">准备接下来的动作</div>
+                <div id="transitionCount" class="text-8xl font-black text-emerald-500 italic">3</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据增强：为所有动作增加持续时间以实现全自动
+        const DATA = {
+            warmup: [
+                { name: "肩部环绕", icon: "🔄", duration: 40, info: "前后各20次，润滑关节。" },
+                { name: "原地踏步", icon: "🏃", duration: 60, info: "高抬腿，双臂大幅摆动。" },
+                { name: "躯干旋转", icon: "🌪️", duration: 40, info: "轻柔转动腰部，感受拉伸。" }
+            ],
+            groupA: [
+                { name: "靠墙俯卧撑", icon: "🧱", duration: 45, info: "保持核心收紧，平稳推起。" },
+                { name: "箱式深蹲", icon: "🪑", duration: 45, info: "控制下蹲，轻触椅子即站起。" },
+                { name: "鸟狗式", icon: "🐕", duration: 50, info: "对侧伸展，保持背部如桌面平整。" },
+                { name: "站立提踵", icon: "🦶", duration: 40, info: "尽量抬高足跟，慢放更有感。" }
+            ],
+            groupB: [
+                { name: "臀桥", icon: "🌉", duration: 45, info: "臀部发力顶起，顶峰稍作停顿。" },
+                { name: "侧卧抬腿", icon: "🦵", duration: 45, info: "侧卧保持身体直线，缓慢抬放。" },
+                { name: "死虫式", icon: "🐞", duration: 50, info: "后腰死死贴住地面，缓慢交叉。" }
+            ],
+            cooldown: [
+                { name: "小腿拉伸", icon: "🧘", duration: 30, info: "后脚跟踩死地面，感受拉伸。" },
+                { name: "大腿前侧拉伸", icon: "🧘", duration: 30, info: "手拉脚踝，保持平衡。" },
+                { name: "婴儿式放松", icon: "👶", duration: 45, info: "彻底放松腰背，深呼吸。" }
+            ]
+        };
+
+        const SCHEDULE = {
+            1: { name: "全身温和力量训练", group: "groupA", summary: "周一：通过力量训练唤醒全身肌肉，提高基础代谢。" },
+            2: { name: "心肺耐力提升", group: null, summary: "周二：建议进行30分钟户外快走或骑行。" },
+            3: { name: "主动休息与冥想", group: null, summary: "周三：进行简单的拉伸或冥想，缓解压力。" },
+            4: { name: "核心与下肢稳定", group: "groupB", summary: "周四：强化核心力量，增强关节稳定性。" },
+            5: { name: "户外高效燃脂", group: null, summary: "周五：快走或游泳30-40分钟，尽情流汗。" },
+            6: { name: "趣味日常消耗", group: null, summary: "周六：爬山、园艺或大扫除，增加非运动消耗。" },
+            0: { name: "全然放松恢复", group: null, summary: "周日：充分睡眠，让身体组织进行自我修复。" }
+        };
+
+        const weekNames = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+        
+        let state = {
+            day: new Date().getDay(),
+            index: 0,
+            queue: [],
+            timer: 0,
+            interval: null,
+            isPaused: false,
+            audioInited: false
+        };
+
+        function init() {
+            const today = SCHEDULE[state.day];
+            document.getElementById('todayTitle').innerText = today.name;
+            document.getElementById('todayDate').innerText = `${weekNames[state.day]} · ${new Date().toLocaleDateString()}`;
+            document.getElementById('todaySummary').innerText = today.summary;
+
+            // 组装全自动队列
+            state.queue = [...DATA.warmup];
+            if (today.group) state.queue = state.queue.concat(DATA[today.group]);
+            state.queue = state.queue.concat(DATA.cooldown);
+
+            document.getElementById('startTrainBtn').onclick = startApp;
+            document.getElementById('pauseBtn').onclick = togglePause;
+            document.getElementById('skipBtn').onclick = () => autoTransition();
+        }
+
+        function startApp() {
+            // 播放音乐（在用户点击事件中播放以通过浏览器限制）
+            const audio = document.getElementById('bgMusic');
+            audio.play().catch(e => console.log("Audio play failed, waiting for user interaction."));
+            document.getElementById('musicDot').classList.replace('bg-gray-300', 'bg-emerald-500');
+            
+            document.getElementById('welcomeView').classList.add('hidden');
+            document.getElementById('trainingView').classList.remove('hidden');
+            
+            runExercise();
+        }
+
+        function runExercise() {
+            if (state.index >= state.queue.length) {
+                showFinish();
+                return;
+            }
+
+            const current = state.queue[state.index];
+            
+            // 更新UI
+            document.getElementById('exerciseName').innerText = current.name;
+            document.getElementById('exerciseIcon').innerText = current.icon;
+            document.getElementById('exerciseInstruction').innerText = current.info;
+            document.getElementById('progressText').innerText = `${state.index + 1} / ${state.queue.length}`;
+            document.getElementById('progressBar').style.width = `${((state.index + 1) / state.queue.length) * 100}%`;
+            
+            // 判定阶段名
+            let phase = "热身";
+            if (state.index >= DATA.warmup.length && state.index < state.queue.length - DATA.cooldown.length) phase = "核心";
+            if (state.index >= state.queue.length - DATA.cooldown.length) phase = "拉伸";
+            document.getElementById('phaseName').innerText = phase;
+
+            // 开始倒计时
+            state.timer = current.duration;
+            updateTimerUI();
+            
+            clearInterval(state.interval);
+            state.interval = setInterval(() => {
+                if (!state.isPaused) {
+                    state.timer--;
+                    updateTimerUI();
+                    if (state.timer <= 0) {
+                        clearInterval(state.interval);
+                        autoTransition();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            document.getElementById('timer').innerText = state.timer;
+        }
+
+        function autoTransition() {
+            clearInterval(state.interval);
+            if (state.index >= state.queue.length - 1) {
+                showFinish();
+                return;
+            }
+
+            // 展示 3秒 过渡
+            const overlay = document.getElementById('transitionOverlay');
+            const countEl = document.getElementById('transitionCount');
+            const nextNameEl = document.getElementById('nextExerciseName');
+            
+            nextNameEl.innerText = `下一个: ${state.queue[state.index + 1].name}`;
+            overlay.classList.remove('hidden');
+            
+            let count = 3;
+            countEl.innerText = count;
+            
+            const countInt = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countEl.innerText = count;
+                } else {
+                    clearInterval(countInt);
+                    overlay.classList.add('hidden');
+                    state.index++;
+                    runExercise();
+                }
+            }, 1000);
+        }
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            const btn = document.getElementById('pauseBtn');
+            const audio = document.getElementById('bgMusic');
+            if (state.isPaused) {
+                btn.innerHTML = '<i class="fas fa-play mr-2"></i>继续';
+                audio.pause();
+            } else {
+                btn.innerHTML = '<i class="fas fa-pause mr-2"></i>暂停';
+                audio.play();
+            }
+        }
+
+        function showFinish() {
+            document.getElementById('trainingView').classList.add('hidden');
+            document.getElementById('finishView').classList.remove('hidden');
+            document.getElementById('bgMusic').pause();
+        }
+
+        init();
+    </script>
+</body>
+</html>
